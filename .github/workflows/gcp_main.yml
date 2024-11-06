@@ -2,8 +2,8 @@
 name: Main Workflow
 
 on:
-  #push:
-  workflow_dispatch:  
+  push:
+  #workflow_dispatch:  
     branches:
       - main
 
