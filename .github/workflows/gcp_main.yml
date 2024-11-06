@@ -1,0 +1,24 @@
+# main.yml
+name: Main Workflow
+
+on:
+  #push:
+  workflow_dispatch:  
+    branches:
+      - main
+
+jobs:
+  # Tâche 1 exécutée en parallèle
+  task1:
+    uses: ./.github/workflows/gcp_infra1.yml
+    needs: []
+
+  # Tâche 2 exécutée après la Tâche 1
+  task2:
+    #uses: ./.github/workflows/gcp_infra2.yml
+    #needs: [task1]
+
+  # Tâche 3 exécutée en parallèle avec Tâche 2
+  task3:
+    #uses: ./.github/workflows/gcp_infra3.yml
+    #needs: [task1]
