@@ -1,0 +1,13 @@
+# gcp_infra1.yml
+name: Task 1
+
+on: workflow_call
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+      - name: Run Task 1
+        run: echo "Running gcp infra1..."
