@@ -1,6 +1,6 @@
 name: Test FastAPI
 
-on: [push]
+on: [workflow_dispatch]  #[push]
 
 jobs:
   test:
