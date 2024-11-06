@@ -1,5 +1,5 @@
 # main.yml
-name: Main Workflow
+name: Main Workflow1
 
 on:
   push:
