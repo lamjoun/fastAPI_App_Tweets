@@ -19,6 +19,34 @@ def test_read_root() -> None:
     assert response.json() == {"Hello": "World.....!!!!"}
 
 
+def test_health() -> None:
+    """
+    Test the health endpoint.
+
+    Ensures the service reports a loaded model and the paths it resolved.
+
+    Raises:
+        AssertionError: If the response does not match the expected values.
+    """
+    response = client.get("/health")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "ok"
+    assert payload["model_loaded"] is True
+    assert payload["model_path"].endswith("model.keras")
+
+
+def test_prediction_rejects_too_long_text() -> None:
+    """
+    Test that a text longer than 280 characters is rejected.
+
+    Raises:
+        AssertionError: If the API does not answer 422.
+    """
+    response = client.post("/predict", json={"text": "a" * 281})
+    assert response.status_code == 422
+
+
 def test_prediction() -> None:
     """
     Test the prediction endpoint.

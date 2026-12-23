@@ -4,7 +4,18 @@ from nltk.corpus import stopwords
 from nltk.stem import SnowballStemmer
 from typing import Set
 
-nltk.download("stopwords")
+def ensure_stopwords() -> None:
+    """
+    Make sure the NLTK "stopwords" corpus is available locally.
+
+    The corpus is downloaded only when it is missing, so a normal start-up
+    (and the Docker image, where the corpus is baked in) performs no network
+    call at all.
+    """
+    try:
+        nltk.data.find("corpora/stopwords")
+    except LookupError:
+        nltk.download("stopwords")
 
 
 class TextPreprocessor:
@@ -23,6 +34,7 @@ class TextPreprocessor:
         Initializes the TextPreprocessor with stopwords, a stemmer,
         and a text cleaning regex pattern.
         """
+        ensure_stopwords()
         self.stop_words: Set[str] = set(stopwords.words("english"))
         self.stemmer: SnowballStemmer = SnowballStemmer("english")
         self.text_cleaning_re: str = r"@\S+|https?:\S+|http?:\S|[^A-Za-z0-9]+"

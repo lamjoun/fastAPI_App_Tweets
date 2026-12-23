@@ -1,11 +1,11 @@
-import os
-import json
 from typing import Any, Dict
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 
+from src import __version__
+from src.model_paths import TOKENIZER_PATH, resolve_model_path
 from src.model_loader import ModelLoader
 from src.text_preprocessing import TextPreprocessor
 
@@ -22,25 +22,27 @@ class Tweet(BaseModel):
 
 
 # Paths to the model and tokenizer files
-tokenizer_file = "model_files/tokenizer.pickle"
-model_file = "model_files/model.keras"
-
-# Check if the model file exists (GitHub Action case)
-if not os.path.isfile(model_file):
-    model_file = "_local_model_files/model.keras"
+tokenizer_file = TOKENIZER_PATH
 
 # Create instances of necessary classes
+model_file = resolve_model_path()
 preprocessor = TextPreprocessor()
 model_loader = ModelLoader(model_file, tokenizer_file)
 
 # Create the FastAPI app
-app = FastAPI()
+app = FastAPI(
+    title="Tweet Sentiment API",
+    description="Predicts the sentiment (Positive/Negative) of a tweet.",
+    version=__version__,
+)
 
 # Add CORS middleware to allow all origins
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    # Must stay False: browsers reject credentialed requests when the
+    # allowed origin is the "*" wildcard (CORS specification).
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -57,6 +59,26 @@ def read_root() -> Dict[str, str]:
     return {"Hello": "World.....!!!!"}
 
 
+@app.get("/health")
+def health() -> Dict[str, Any]:
+    """
+    Health endpoint reporting whether the model is actually loaded.
+
+    Useful as a container HEALTHCHECK: the API only accepts connections once
+    the model has been loaded, which takes about a minute on a cold start.
+
+    Returns:
+        dict: Service status, resolved model path and tokenizer path.
+    """
+    return {
+        "status": "ok",
+        "version": __version__,
+        "model_loaded": model_loader.model is not None,
+        "model_path": model_file,
+        "tokenizer_path": tokenizer_file,
+    }
+
+
 @app.post("/predict")
 async def prediction(input_parameters: Tweet) -> Dict[str, Any]:
     """
@@ -70,9 +92,7 @@ async def prediction(input_parameters: Tweet) -> Dict[str, Any]:
         dict: A dictionary containing the predicted sentiment
         and score.
     """
-    input_data = input_parameters.json()
-    input_dictionary = json.loads(input_data)
     sentiment_result = model_loader.predict_sentiment(
-        input_dictionary["text"], preprocessor
+        input_parameters.text, preprocessor
     )
     return {"sentiment": sentiment_result["sentiment"]}

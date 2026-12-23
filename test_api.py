@@ -44,17 +44,23 @@ def main() -> None:
     url = "http://localhost:8000/predict"
     input_data_test = get_input_data(test_positive_sentiment)
 
-    input_json = json.dumps(input_data_test)
-    response = requests.post(url, data=input_json)
+    response = requests.post(
+        url, json=input_data_test, headers={"Content-Type": "application/json"}
+    )
     print("response.text= ", response.text)
 
-    positive_sentiment = '{"sentiment":"Positive"}'
-    negative_sentiment = '{"sentiment":"Negative"}'
+    assert (
+        response.status_code == 200
+    ), f"Expected status 200 but got {response.status_code}: {response.text}"
 
-    if test_positive_sentiment:
-        assert positive_sentiment == response.text
-    else:
-        assert negative_sentiment == response.text
+    try:
+        payload = response.json()
+    except json.JSONDecodeError as exc:
+        raise AssertionError(f"Response is not valid JSON: {response.text}") from exc
+
+    expected = "Positive" if test_positive_sentiment else "Negative"
+    actual = payload.get("sentiment")
+    assert actual == expected, f"Expected sentiment '{expected}' but got '{actual}'"
 
 
 if __name__ == "__main__":

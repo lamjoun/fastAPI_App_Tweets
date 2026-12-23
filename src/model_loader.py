@@ -76,6 +76,8 @@ class ModelLoader:
         processed_text = preprocessor.preprocess(text)
         sequence = self.tokenizer.texts_to_sequences([processed_text])
         padded_sequence = pad_sequences(sequence, maxlen=30)
-        score = self.model.predict(padded_sequence, verbose=0)[0][0]
+        # Cast to a built-in float: the raw numpy.float32 returned by Keras is
+        # not JSON-serialisable, which would break any endpoint exposing it.
+        score = float(self.model.predict(padded_sequence, verbose=0)[0][0])
         sentiment = "Positive" if score > 0.5 else "Negative"
         return {"sentiment": sentiment, "score": score}
