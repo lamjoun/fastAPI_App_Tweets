@@ -179,6 +179,7 @@ fastAPI_App_Tweets/
 ├── .github/
 │   └── workflows/
 │       ├── test_api.yml         # CI : pytest + tests E2E + Postman/Newman
+│       ├── docker-publish.yml   # build + push de l'image sur GHCR (tags v*)
 │       ├── gcp_main.yml         # orchestrateur (squelette)
 │       └── gcp_infra1.yml       # job appelé (squelette)
 ├── model_files/
@@ -335,11 +336,15 @@ une minute à froid** (65 s mesurées sur le poste Docker).
 
 ## 8. Docker
 
-Le dépôt fournit un `Dockerfile` (multi-stage, image finale `python:3.10.12-slim`,
-utilisateur non-root, corpus NLTK intégré). Une image historique existe également sur
-GHCR : `ghcr.io/lamjoun/tweetsentimentapi`.
+La voie recommandée est de **construire l'image depuis le dépôt** : le `Dockerfile`
+fourni est multi-stage, basé sur `python:3.10.12-slim`, tourne en utilisateur non-root
+et embarque le corpus NLTK (aucun téléchargement au démarrage).
 
-### Construire et lancer l'image locale
+Une image historique existe sur GHCR (`ghcr.io/lamjoun/tweetsentimentapi`), mais elle est
+**privée** : un `docker pull` anonyme renvoie `403 DENIED`. Elle n'est donc utilisable
+qu'avec un compte autorisé.
+
+### Construire et lancer l'image (recommandé)
 
 ```bash
 docker build -t tweetsentimentapi:local .
@@ -349,7 +354,19 @@ docker run -p 8000:8000 \
   tweetsentimentapi:local
 ```
 
-### Caractéristiques de l'image GHCR publiée
+La construction installe TensorFlow : comptez une dizaine de minutes la première fois.
+
+### Publication automatique sur GHCR
+
+Le workflow `.github/workflows/docker-publish.yml` construit et pousse l'image à chaque
+tag `v*` (ou manuellement via *Run workflow*). L'image de 2024 présente sur GHCR, elle,
+avait été poussée à la main : rien dans le dépôt ne permettait de la reconstruire.
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+### Caractéristiques de l'image GHCR historique
 
 | Propriété | Valeur |
 |---|---|
